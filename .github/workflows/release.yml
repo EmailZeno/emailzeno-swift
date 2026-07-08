@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+# SwiftPM has no separate registry step: a `v*` git tag IS the published
+# version (`.package(url: "...", from: "0.1.0")` resolves straight to the
+# tag). This workflow verifies the tagged build on macOS, then cuts a GitHub
+# Release for changelog visibility.
+jobs:
+  verify:
+    name: Verify tagged commit
+    runs-on: macos-14
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build
+        run: swift build -c release
+      - name: Test
+        run: swift test
+
+  github-release:
+    name: Create GitHub release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: softprops/action-gh-release@01570a1f39cb168c169c802c3bceb9e93fb10974 # v2.1.0
+        with:
+          generate_release_notes: true
